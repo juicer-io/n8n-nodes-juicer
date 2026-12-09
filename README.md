@@ -1,11 +1,13 @@
 # n8n-nodes-juicer
 
-n8n nodes for the [Juicer API](https://developers.juicer.io): social listening, social data lookups and social feeds in your workflows and AI agents.
+n8n nodes for the [Juicer API](https://developers.juicer.io): social listening, social data lookups, social feeds and social media publishing in your workflows and AI agents.
 
 - **Juicer**: search recent posts for a handle, hashtag or keyword across several platforms in one call, look up profiles and follower counts, and manage Juicer feeds, sources and post moderation. It can be used as a tool by n8n AI agents.
 - **Juicer Trigger**: starts a workflow when Juicer finds new posts in your feeds, or when a connected social account expires.
+- **Juicer Publishing**: publish or schedule posts with text, images and video to Instagram, Facebook, LinkedIn, TikTok, X, YouTube, Bluesky, Threads, Pinterest, Reddit, Google Business Profile, Snapchat and Telegram. It can be used as a tool by n8n AI agents.
+- **Juicer Publishing Trigger**: starts a workflow when a post goes live or fails, or when a publishing channel expires.
 
-[Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) · [Trigger](#trigger) · [Credits](#credits) · [Example workflows](#example-workflows) · [Compatibility](#compatibility) · [Resources](#resources)
+[Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) · [Trigger](#trigger) · [Publishing](#publishing) · [Credits](#credits) · [Example workflows](#example-workflows) · [Compatibility](#compatibility) · [Resources](#resources)
 
 ## Installation
 
@@ -85,6 +87,51 @@ Every delivery is checked against its `X-Juicer-Signature`, and unsigned or alte
 Juicer only delivers to HTTPS URLs. n8n Cloud works as is. A self-hosted n8n needs a public HTTPS address set in `WEBHOOK_URL`.
 
 Posts held for moderation are included in New Posts with their `moderation_status` at the time they arrived.
+
+## Publishing
+
+**Juicer Publishing** posts to social accounts connected to Juicer for publishing through the API. Accounts connected in the Juicer dashboard's Publishing page are a separate list and do not show up here.
+
+### Channel
+
+| Operation | What it does |
+| --- | --- |
+| Get Connect Link | A link where the account owner signs in to the network and authorizes Juicer. It expires after about 30 minutes. Send it to a client to connect their account. |
+| Get Many | Connected channels with their status (`connected`, `expiring_soon`, `needs_reconnecting`) and expiry |
+| Get Reconnect Link | A link to renew a channel whose authorization expired or is about to |
+| Disconnect | Removes a channel |
+
+Channels are billed per channel each month. The first connection asks for a card: the node fails with a link to save one, then works on the next run.
+
+### Post
+
+| Operation | What it does |
+| --- | --- |
+| Create | Text, media and an optional first comment to one or more channels, now or at **Schedule For** |
+| Get | The post with its status and link on each channel |
+| Get Many | Posts made through the API, newest first, filtered by status |
+| Reschedule | Moves a post still waiting for its time |
+| Delete | Cancels a scheduled post, or takes a published one down where the network allows it |
+| Retry | Sends a failed post again |
+| Get Analytics | Likes, comments, shares and views per channel |
+
+Create notes:
+
+- **Media** are public URLs. Juicer does not copy the file, so it must stay reachable until the post is live. Use **Media URLs** for a comma-separated list or an expression.
+- **Channel Settings** sets a format per channel (Instagram or Facebook Reel or Story, YouTube Short, X Thread) and the network's own options, e.g. `{"subreddit": "webdev"}` for Reddit.
+- Sending is asynchronous: Create answers with every channel `pending`. Use **Juicer Publishing Trigger** or Get to see the outcome.
+- Every Create sends an `Idempotency-Key`, one per execution and item, so Retry On Fail can never publish a post twice. Set your own under **Options** to deduplicate across executions.
+- A channel that needs reconnecting, a format the network does not have or a post the network refuses in Juicer's dry run is refused before anything is sent, with the reason per channel. X allows 50 API posts in any 24 hours.
+
+### Publishing Trigger
+
+| Event | When |
+| --- | --- |
+| Post Published | A post went live on its channels |
+| Post Failed | A post failed on at least one channel |
+| Channel Expired | A publishing channel lost its authorization |
+
+Each delivery becomes one item: the post (with `targets[]`, one per channel, holding `status`, `post_url` and `error`) or the channel. Signatures and HTTPS work as for the Juicer Trigger above.
 
 ## Credits
 

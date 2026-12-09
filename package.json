@@ -1,7 +1,7 @@
 {
 	"name": "n8n-nodes-juicer",
-	"version": "0.1.4",
-	"description": "n8n nodes for the Juicer API: social listening, social data lookups and social feeds",
+	"version": "0.2.0",
+	"description": "n8n nodes for the Juicer API: social listening, social data lookups, social feeds and social media publishing",
 	"license": "MIT",
 	"homepage": "https://developers.juicer.io",
 	"keywords": [
@@ -9,7 +9,9 @@
 		"juicer",
 		"social listening",
 		"social media",
-		"social data"
+		"social data",
+		"social media publishing",
+		"schedule posts"
 	],
 	"author": {
 		"name": "Juicer",
@@ -39,7 +41,9 @@
 		],
 		"nodes": [
 			"dist/nodes/Juicer/Juicer.node.js",
-			"dist/nodes/JuicerTrigger/JuicerTrigger.node.js"
+			"dist/nodes/JuicerTrigger/JuicerTrigger.node.js",
+			"dist/nodes/JuicerPublishing/JuicerPublishing.node.js",
+			"dist/nodes/JuicerPublishingTrigger/JuicerPublishingTrigger.node.js"
 		]
 	},
 	"devDependencies": {

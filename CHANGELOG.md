@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- New node **Juicer Publishing**: create, schedule, reschedule, delete and retry posts on 13 networks, read a post's analytics, and connect, reconnect, list and disconnect publishing channels. Usable as an AI agent tool.
+- New node **Juicer Publishing Trigger**: starts a workflow when a post is published or fails, or a publishing channel expires.
+- Errors with objects in their details (for example the per-channel reasons of a refused post) now show those details instead of failing to format them.
+- The webhook setup of Juicer Trigger moved into a shared module used by both triggers. No change in behaviour.
+
 ## 0.1.4
 
 - Post > Search: find posts whose text or author contains a word, across one or more feeds, with optional date and platform filters and Return All. Feeds are required, because an account-wide text search can time out; a search that still takes too long now says how to narrow it.
