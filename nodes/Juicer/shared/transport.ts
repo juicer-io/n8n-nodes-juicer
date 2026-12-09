@@ -1,5 +1,6 @@
 import {
 	NodeApiError,
+	sleep,
 	type IDataObject,
 	type IExecuteFunctions,
 	type IExecuteSingleFunctions,
@@ -162,6 +163,8 @@ export async function juicerApiRequest(
 	}
 }
 
+const HANDOFF_RETRY_DELAYS_MS = [2000, 3000, 5000, 8000, 12000];
+
 // For programmatic nodes: runs a request and turns Juicer's error envelope into a
 // readable n8n error with the fix link, like throwOnJuicerError does for declarative routes.
 export async function juicerApiRequestChecked(
@@ -170,16 +173,29 @@ export async function juicerApiRequestChecked(
 	endpoint: string,
 	options: { body?: IDataObject; qs?: IDataObject; headers?: IDataObject; itemIndex?: number } = {},
 ): Promise<IDataObject> {
-	const response = (await this.helpers.httpRequestWithAuthentication.call(this, 'juicerApi', {
-		method,
-		url: `${JUICER_API_BASE_URL}${endpoint}`,
-		headers: { Accept: 'application/json', ...JUICER_CLIENT_HEADERS, ...options.headers },
-		qs: options.qs,
-		body: options.body,
-		json: true,
-		ignoreHttpStatusErrors: true,
-		returnFullResponse: true,
-	})) as IN8nHttpFullResponse;
+	const send = async () =>
+		(await this.helpers.httpRequestWithAuthentication.call(this, 'juicerApi', {
+			method,
+			url: `${JUICER_API_BASE_URL}${endpoint}`,
+			headers: { Accept: 'application/json', ...JUICER_CLIENT_HEADERS, ...options.headers },
+			qs: options.qs,
+			body: options.body,
+			json: true,
+			ignoreHttpStatusErrors: true,
+			returnFullResponse: true,
+		})) as IN8nHttpFullResponse;
+
+	// A post is "in handoff" for a few seconds after it is created or scheduled, while it
+	// is passed to the networks; Juicer answers 409 post_in_handoff until that settles. A
+	// workflow that schedules and then edits, deletes or publishes the same post hits it
+	// every time, so wait and resend instead of failing (about 30 seconds at most).
+	let response = await send();
+	for (const delayMs of HANDOFF_RETRY_DELAYS_MS) {
+		const code = (response.body as JuicerErrorBody | undefined)?.error?.code;
+		if (response.statusCode !== 409 || code !== 'post_in_handoff') break;
+		await sleep(delayMs);
+		response = await send();
+	}
 
 	if (response.statusCode >= 400) {
 		const body = (response.body ?? {}) as JuicerErrorBody;

@@ -10,6 +10,7 @@ Needs the unified publishing release of the Juicer API (channels and posts share
   - Works on the channels connected in the Juicer dashboard as well as through the API. Usable as an AI agent tool.
 - New node **Juicer Publishing Trigger**: starts a workflow when a post is published or fails, or a publishing channel expires.
 - Errors with objects in their details (for example the per-channel reasons of a refused post) now show those details instead of failing to format them.
+- Edit, Publish Now and Delete wait and try again (for up to about 30 seconds) while a post that was just created or scheduled is still being handed to the networks, instead of failing with `post_in_handoff`.
 - The webhook setup of Juicer Trigger moved into a shared module used by both triggers. No change in behaviour.
 
 ## 0.1.4
