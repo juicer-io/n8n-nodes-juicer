@@ -69,11 +69,11 @@ export const channelProperties: INodeProperties[] = [
 		placeholder: 'https://example.com/connected',
 		description:
 			'Where the account owner lands after authorizing. Leave empty for a Juicer page that says the channel is connected.',
-		displayOptions: show(['getConnectLink']),
+		displayOptions: show(['getConnectLink', 'getReconnectLink']),
 	},
 	{
 		displayName:
-			'Each channel is billed monthly. The first connection asks for a card: the node then fails with a link to save one.',
+			'A new channel takes a slot in one of your publishing packs, or costs 30 API credits a month on a Free or Trial account with a paid API plan. Without a slot or credits the node fails with a link to add them.',
 		name: 'billingNotice',
 		type: 'notice',
 		default: '',
@@ -89,5 +89,23 @@ export const channelProperties: INodeProperties[] = [
 		description:
 			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 		displayOptions: show(['disconnect', 'getReconnectLink']),
+	},
+	{
+		displayName: 'Options',
+		name: 'disconnectOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show(['disconnect']),
+		options: [
+			{
+				displayName: 'Force',
+				name: 'force',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether to take down the posts still to go out on this channel and disconnect anyway. Without it, a channel with scheduled posts is not disconnected.',
+			},
+		],
 	},
 ];

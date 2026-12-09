@@ -35,11 +35,13 @@ function channelLabel(channel: PublishingChannel): string {
 	const who = channel.display_name || channel.handle || channel.id;
 	const type = channel.account_type ? `, ${channel.account_type}` : '';
 	const warning =
-		channel.status === 'needs_reconnecting'
-			? ' (needs reconnecting)'
-			: channel.status === 'expiring_soon'
-				? ' (expiring soon)'
-				: '';
+		channel.status === 'frozen'
+			? ' (paused, nothing pays for it)'
+			: channel.status === 'needs_reconnecting'
+				? ' (needs reconnecting)'
+				: channel.status === 'expiring_soon'
+					? ' (expiring soon)'
+					: '';
 	return `${channel.network_name ?? 'Channel'}: ${who}${type}${warning}`;
 }
 
@@ -75,31 +77,28 @@ function parseJsonObject(
 	});
 }
 
-function buildPostBody(this: IExecuteFunctions, i: number): IDataObject {
-	const channelIds = toList(this.getNodeParameter('channelIds', i));
-	const text = this.getNodeParameter('text', i, '') as string;
-	const additional = this.getNodeParameter('additionalFields', i, {}) as {
-		mediaUi?: { media?: MediaEntry[] };
-		mediaUrls?: string;
-		firstComment?: string;
-		scheduledAt?: string;
-		channelSettingsUi?: { settings?: ChannelSetting[] };
-	};
+type ContentFields = {
+	mediaUi?: { media?: MediaEntry[] };
+	mediaUrls?: string;
+	firstComment?: string;
+	scheduledAt?: string;
+	channelSettingsUi?: { settings?: ChannelSetting[] };
+};
 
-	const settings = additional.channelSettingsUi?.settings ?? [];
+// Channel ids plus the per-channel settings, as the API's `channels` array. Channels named
+// only in a setting are added too.
+function buildChannels(
+	this: IExecuteFunctions,
+	channelIds: string[],
+	settings: ChannelSetting[],
+	i: number,
+): IDataObject[] {
+	const ids = [...channelIds];
 	for (const setting of settings) {
-		if (setting.channelId && !channelIds.includes(setting.channelId)) {
-			channelIds.push(setting.channelId);
-		}
+		if (setting.channelId && !ids.includes(setting.channelId)) ids.push(setting.channelId);
 	}
 
-	if (channelIds.length === 0) {
-		throw new NodeOperationError(this.getNode(), 'Pick at least one channel to post to', {
-			itemIndex: i,
-		});
-	}
-
-	const channels = channelIds.map((id) => {
+	return ids.map((id) => {
 		const setting = settings.find((entry) => entry.channelId === id);
 		const channel: IDataObject = { id };
 		if (setting?.format) channel.format = setting.format;
@@ -112,16 +111,39 @@ function buildPostBody(this: IExecuteFunctions, i: number): IDataObject {
 		if (networkOptions) channel.network_options = networkOptions;
 		return channel;
 	});
+}
 
-	const media: IDataObject[] = (additional.mediaUi?.media ?? [])
+function buildMedia(fields: ContentFields): IDataObject[] {
+	const media: IDataObject[] = (fields.mediaUi?.media ?? [])
 		.filter((entry) => entry.url)
 		.map((entry) =>
 			entry.kind && entry.kind !== 'auto'
 				? { url: entry.url, kind: entry.kind }
 				: { url: entry.url },
 		);
-	for (const url of toList(additional.mediaUrls)) media.push({ url });
+	for (const url of toList(fields.mediaUrls)) media.push({ url });
+	return media;
+}
 
+function buildPostBody(this: IExecuteFunctions, i: number): IDataObject {
+	const text = this.getNodeParameter('text', i, '') as string;
+	const additional = this.getNodeParameter('additionalFields', i, {}) as ContentFields & {
+		saveAsDraft?: boolean;
+	};
+
+	const channels = buildChannels.call(
+		this,
+		toList(this.getNodeParameter('channelIds', i)),
+		additional.channelSettingsUi?.settings ?? [],
+		i,
+	);
+	if (channels.length === 0) {
+		throw new NodeOperationError(this.getNode(), 'Pick at least one channel to post to', {
+			itemIndex: i,
+		});
+	}
+
+	const media = buildMedia(additional);
 	if (!text && media.length === 0) {
 		throw new NodeOperationError(this.getNode(), 'A post needs text, media or both', {
 			itemIndex: i,
@@ -133,6 +155,38 @@ function buildPostBody(this: IExecuteFunctions, i: number): IDataObject {
 	if (media.length > 0) body.media = media;
 	if (additional.firstComment) body.first_comment = additional.firstComment;
 	if (additional.scheduledAt) body.scheduled_at = new Date(additional.scheduledAt).toISOString();
+	if (additional.saveAsDraft) body.status = 'draft';
+	return body;
+}
+
+// PATCH body: only the fields set in Update Fields. Media and channels replace the post's own.
+function buildUpdateBody(this: IExecuteFunctions, i: number): IDataObject {
+	const fields = this.getNodeParameter('updateFields', i, {}) as ContentFields & {
+		text?: string;
+		channelIds?: string[] | string;
+		status?: string;
+	};
+
+	const body: IDataObject = {};
+	if (fields.text !== undefined) body.text = fields.text;
+	if (fields.firstComment !== undefined) body.first_comment = fields.firstComment;
+	if (fields.scheduledAt) body.scheduled_at = new Date(fields.scheduledAt).toISOString();
+	if (fields.status) body.status = fields.status;
+	if (fields.mediaUi !== undefined || fields.mediaUrls !== undefined)
+		body.media = buildMedia(fields);
+
+	const channelIds = toList(fields.channelIds);
+	const settings = fields.channelSettingsUi?.settings ?? [];
+	if (channelIds.length > 0 || settings.length > 0) {
+		body.channels = buildChannels.call(this, channelIds, settings, i);
+	}
+
+	if (Object.keys(body).length === 0) {
+		throw new NodeOperationError(this.getNode(), 'Add at least one field to change', {
+			itemIndex: i,
+			description: 'Use Update Fields to set the new text, media, channels, time or status.',
+		});
+	}
 	return body;
 }
 
@@ -151,7 +205,7 @@ export class JuicerPublishing implements INodeType {
 		version: 1,
 		subtitle: '={{ $parameter["operation"] + ": " + $parameter["resource"] }}',
 		description:
-			'Publish and schedule posts to Instagram, Facebook, LinkedIn, TikTok, X, YouTube and more with Juicer',
+			'Publish, schedule and edit posts on Instagram, Facebook, LinkedIn, TikTok, X, YouTube and more with Juicer',
 		defaults: {
 			name: 'Juicer Publishing',
 		},
@@ -286,14 +340,17 @@ async function runOperation(
 				} while (page <= totalPages && posts.length < limit);
 				return posts.slice(0, limit);
 			}
-			case 'reschedule': {
-				const scheduledAt = this.getNodeParameter('scheduledAt', i) as string;
+			case 'update': {
 				const response = await request('PATCH', `/publishing/posts/${id('postId')}`, {
-					body: { scheduled_at: new Date(scheduledAt).toISOString() },
+					body: buildUpdateBody.call(this, i),
 					headers: { 'Content-Type': 'application/json' },
 				});
 				return [response.data as IDataObject];
 			}
+			case 'publishNow':
+				return [
+					(await request('POST', `/publishing/posts/${id('postId')}/publish`)).data as IDataObject,
+				];
 			case 'delete': {
 				const postId = (this.getNodeParameter('postId', i) as string).trim();
 				await request('DELETE', `/publishing/posts/${encodeURIComponent(postId)}`);
@@ -325,14 +382,24 @@ async function runOperation(
 				});
 				return [response.data as IDataObject];
 			}
-			case 'getReconnectLink':
-				return [
-					(await request('POST', `/publishing/channels/${id('channelId')}/reconnect_url`))
-						.data as IDataObject,
-				];
+			case 'getReconnectLink': {
+				const redirectUrl = this.getNodeParameter('redirectUrl', i, '') as string;
+				const response = await request(
+					'POST',
+					`/publishing/channels/${id('channelId')}/reconnect_url`,
+					{
+						body: redirectUrl ? { redirect_url: redirectUrl } : {},
+						headers: { 'Content-Type': 'application/json' },
+					},
+				);
+				return [response.data as IDataObject];
+			}
 			case 'disconnect': {
 				const channelId = (this.getNodeParameter('channelId', i) as string).trim();
-				await request('DELETE', `/publishing/channels/${encodeURIComponent(channelId)}`);
+				const options = this.getNodeParameter('disconnectOptions', i, {}) as { force?: boolean };
+				await request('DELETE', `/publishing/channels/${encodeURIComponent(channelId)}`, {
+					qs: options.force ? { force: true } : undefined,
+				});
 				return [{ id: channelId, disconnected: true }];
 			}
 		}

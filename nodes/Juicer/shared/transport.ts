@@ -67,15 +67,28 @@ export function describeJuicerError(
 
 	const hints: Record<string, string> = {
 		unauthorized: 'Check the API key in your Juicer credential.',
-		insufficient_credits: 'Your Juicer API credit balance is too low for this request.',
+		insufficient_credits:
+			'Your Juicer API credit balance is too low for this request or for a publishing channel.',
 		social_account_required: 'This platform needs a connected social account in Juicer.',
 		feed_limit_reached: 'Your Juicer plan does not allow more feeds.',
 		source_limit_reached: 'This feed has reached its source limit.',
 		search_too_broad:
 			'The search took too long. Pick fewer or smaller feeds, add an After/Before date range or use a more specific search text.',
 		query_required: 'Enter the text to search for.',
-		payment_required:
-			'Publishing channels need a card on file. Open the link, save a card, then run the node again.',
+		publishing_not_available:
+			'Your Juicer plan has no publishing. Open the link to add a publishing pack or API credits.',
+		pack_limit_reached:
+			'Every publishing pack already holds a channel on this network. Open the link to add a pack.',
+		network_not_available_with_packs:
+			'Publishing packs do not include Pinterest, Google Business Profile, Snapchat, Telegram or Threads.',
+		channel_frozen:
+			'A channel is paused because no pack slot or credits pay for it. Add a pack or credits to bring it back.',
+		channel_has_scheduled_posts:
+			'This channel still has posts to go out. Delete or move them, or turn on Force to take them down and disconnect.',
+		unknown_channel: 'A channel ID is not one of your account’s channels.',
+		post_not_editable: 'Only a draft or a post still waiting for its time can be edited.',
+		post_not_publishable: 'Only a post still waiting for its time can be published now.',
+		post_not_deletable: 'The post is being sent right now, or was already removed.',
 		channel_needs_reconnecting:
 			'A channel lost its authorization. Open the reconnect link (or use Channel > Get Reconnect Link), then retry.',
 		invalid_format: 'That content format does not exist on this network.',

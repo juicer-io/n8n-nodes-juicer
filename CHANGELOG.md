@@ -2,7 +2,12 @@
 
 ## 0.2.0
 
-- New node **Juicer Publishing**: create, schedule, reschedule, delete and retry posts on 13 networks, read a post's analytics, and connect, reconnect, list and disconnect publishing channels. Usable as an AI agent tool.
+Needs the unified publishing release of the Juicer API (channels and posts shared between the dashboard and the API).
+
+- New node **Juicer Publishing**:
+  - Post: Create (now, scheduled or as a draft), Edit, Publish Now, Get, Get Many, Delete, Retry and Get Analytics.
+  - Channel: Get Connect Link, Get Many, Get Reconnect Link and Disconnect (with Force).
+  - Works on the channels connected in the Juicer dashboard as well as through the API. Usable as an AI agent tool.
 - New node **Juicer Publishing Trigger**: starts a workflow when a post is published or fails, or a publishing channel expires.
 - Errors with objects in their details (for example the per-channel reasons of a refused post) now show those details instead of failing to format them.
 - The webhook setup of Juicer Trigger moved into a shared module used by both triggers. No change in behaviour.

@@ -4,7 +4,7 @@ n8n nodes for the [Juicer API](https://developers.juicer.io): social listening, 
 
 - **Juicer**: search recent posts for a handle, hashtag or keyword across several platforms in one call, look up profiles and follower counts, and manage Juicer feeds, sources and post moderation. It can be used as a tool by n8n AI agents.
 - **Juicer Trigger**: starts a workflow when Juicer finds new posts in your feeds, or when a connected social account expires.
-- **Juicer Publishing**: publish or schedule posts with text, images and video to Instagram, Facebook, LinkedIn, TikTok, X, YouTube, Bluesky, Threads, Pinterest, Reddit, Google Business Profile, Snapchat and Telegram. It can be used as a tool by n8n AI agents.
+- **Juicer Publishing**: publish, schedule and edit posts with text, images and video on the social accounts connected to Juicer: Instagram, Facebook, LinkedIn, TikTok, X, YouTube, Reddit and Bluesky, plus Pinterest, Google Business Profile, Snapchat, Telegram and Threads on API credits. It can be used as a tool by n8n AI agents.
 - **Juicer Publishing Trigger**: starts a workflow when a post goes live or fails, or when a publishing channel expires.
 
 [Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) · [Trigger](#trigger) · [Publishing](#publishing) · [Credits](#credits) · [Example workflows](#example-workflows) · [Compatibility](#compatibility) · [Resources](#resources)
@@ -29,21 +29,21 @@ The Juicer API needs an API plan. The free Sandbox plan includes 30 credits to t
 
 One-off lookups. Nothing is stored in Juicer.
 
-| Operation | What it does |
-| --- | --- |
-| Search Posts | Recent posts for a term on up to 14 platforms in one call: Bluesky, Facebook, Flickr, Giphy, Google reviews, Instagram, LinkedIn, Pinterest, Reddit, TikTok, Tumblr, Vimeo, X and YouTube |
-| Look Up Profiles | Profile details and metrics (followers, posts, recent engagement) for up to 5 handles on each platform |
+| Operation        | What it does                                                                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Search Posts     | Recent posts for a term on up to 14 platforms in one call: Bluesky, Facebook, Flickr, Giphy, Google reviews, Instagram, LinkedIn, Pinterest, Reddit, TikTok, Tumblr, Vimeo, X and YouTube |
+| Look Up Profiles | Profile details and metrics (followers, posts, recent engagement) for up to 5 handles on each platform                                                                                    |
 
 **Term Type** controls how the term is read:
 
-| Term Type | Use it for |
-| --- | --- |
-| Auto-Detect | `#coffee` is a hashtag, anything else a username |
-| Username | An account's own posts |
-| Hashtag | Posts with a hashtag |
+| Term Type          | Use it for                                          |
+| ------------------ | --------------------------------------------------- |
+| Auto-Detect        | `#coffee` is a hashtag, anything else a username    |
+| Username           | An account's own posts                              |
+| Hashtag            | Posts with a hashtag                                |
 | Mentions / Keyword | Keyword search on Reddit and TikTok, @mentions on X |
-| Channel | A subreddit on Reddit, a channel on YouTube |
-| Reviews | Google reviews for a Google Place ID |
+| Channel            | A subreddit on Reddit, a channel on YouTube         |
+| Reviews            | Google reviews for a Google Place ID                |
 
 If one platform fails, the others still return:
 
@@ -71,11 +71,11 @@ Get Many (with status, date, text and source filters), Search (text search acros
 
 **Juicer Trigger** registers a webhook in your Juicer account when you activate the workflow and deletes it when you deactivate it.
 
-| Event | When |
-| --- | --- |
-| New Posts | A sync found new posts in one of your feeds |
+| Event                   | When                                         |
+| ----------------------- | -------------------------------------------- |
+| New Posts               | A sync found new posts in one of your feeds  |
 | Social Account Expiring | A connected account expires within five days |
-| Social Account Expired | A connected account stopped working |
+| Social Account Expired  | A connected account stopped working          |
 
 Options:
 
@@ -90,30 +90,31 @@ Posts held for moderation are included in New Posts with their `moderation_statu
 
 ## Publishing
 
-**Juicer Publishing** posts to social accounts connected to Juicer for publishing through the API. Accounts connected in the Juicer dashboard's Publishing page are a separate list and do not show up here.
+**Juicer Publishing** posts to the social accounts connected to Juicer for publishing, whether they were connected in the Juicer dashboard or with **Get Connect Link**. Posts made from n8n show in the dashboard's publishing queue and can be edited there, and the other way round.
 
 ### Channel
 
-| Operation | What it does |
-| --- | --- |
-| Get Connect Link | A link where the account owner signs in to the network and authorizes Juicer. It expires after about 30 minutes. Send it to a client to connect their account. |
-| Get Many | Connected channels with their status (`connected`, `expiring_soon`, `needs_reconnecting`) and expiry |
-| Get Reconnect Link | A link to renew a channel whose authorization expired or is about to |
-| Disconnect | Removes a channel |
+| Operation          | What it does                                                                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Get Connect Link   | A link where the account owner signs in to the network and authorizes Juicer. It expires after about 30 minutes. Send it to a client to connect their account. |
+| Get Many           | Connected channels with their status (`connected`, `expiring_soon`, `needs_reconnecting`, `frozen`) and expiry                                                 |
+| Get Reconnect Link | A link to renew a channel whose authorization expired or is about to                                                                                           |
+| Disconnect         | Removes a channel. A channel with posts still to go out is refused unless **Force** is on, which takes those posts down first.                                 |
 
-Channels are billed per channel each month. The first connection asks for a card: the node fails with a link to save one, then works on the next run.
+**What a channel costs.** A channel takes a slot in one of your publishing packs (one channel per network per pack). A Free or Trial account with a paid API plan and no pack pays 30 API credits per channel a month instead. Packs cover Instagram, Facebook, LinkedIn, TikTok, X, YouTube, Reddit and Bluesky; Pinterest, Google Business Profile, Snapchat, Telegram and Threads are available on credits only. Without a slot or credits, Get Connect Link fails with a link to add them. A channel nothing pays for is paused (`frozen`): its posts are held until a pack or credits bring it back, and it is removed after 14 days.
 
 ### Post
 
-| Operation | What it does |
-| --- | --- |
-| Create | Text, media and an optional first comment to one or more channels, now or at **Schedule For** |
-| Get | The post with its status and link on each channel |
-| Get Many | Posts made through the API, newest first, filtered by status |
-| Reschedule | Moves a post still waiting for its time |
-| Delete | Cancels a scheduled post, or takes a published one down where the network allows it |
-| Retry | Sends a failed post again |
-| Get Analytics | Likes, comments, shares and views per channel |
+| Operation     | What it does                                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create        | Text, media and an optional first comment to one or more channels: now, at **Schedule For**, or saved as a draft                                                |
+| Edit          | Changes the text, media, channels or time of a draft or a scheduled post, schedules a draft, or turns a post back into a draft. Only the fields you set change. |
+| Publish Now   | Sends a scheduled post now instead of at its time                                                                                                               |
+| Get           | The post with its status and link on each channel                                                                                                               |
+| Get Many      | Posts, newest first, filtered by status (draft, waiting for approval, scheduled, publishing, published, failed, removed)                                        |
+| Delete        | Cancels a scheduled post, or takes a published one down where the network allows it                                                                             |
+| Retry         | Sends a failed post again                                                                                                                                       |
+| Get Analytics | Likes, comments, shares and views per channel                                                                                                                   |
 
 Create notes:
 
@@ -121,14 +122,14 @@ Create notes:
 - **Channel Settings** sets a format per channel (Instagram or Facebook Reel or Story, YouTube Short, X Thread) and the network's own options, e.g. `{"subreddit": "webdev"}` for Reddit.
 - Sending is asynchronous: Create answers with every channel `pending`. Use **Juicer Publishing Trigger** or Get to see the outcome.
 - Every Create sends an `Idempotency-Key`, one per execution and item, so Retry On Fail can never publish a post twice. Set your own under **Options** to deduplicate across executions.
-- A channel that needs reconnecting, a format the network does not have or a post the network refuses in Juicer's dry run is refused before anything is sent, with the reason per channel. X allows 50 API posts in any 24 hours.
+- A paused channel, a channel that needs reconnecting, a format the network does not have or a post the network refuses in Juicer's dry run is refused before anything is sent, with the reason per channel. X allows 50 API posts in any 24 hours.
 
 ### Publishing Trigger
 
-| Event | When |
-| --- | --- |
-| Post Published | A post went live on its channels |
-| Post Failed | A post failed on at least one channel |
+| Event           | When                                        |
+| --------------- | ------------------------------------------- |
+| Post Published  | A post went live on its channels            |
+| Post Failed     | A post failed on at least one channel       |
 | Channel Expired | A publishing channel lost its authorization |
 
 Each delivery becomes one item: the post (with `targets[]`, one per channel, holding `status`, `post_url` and `error`) or the channel. Signatures and HTTPS work as for the Juicer Trigger above.
