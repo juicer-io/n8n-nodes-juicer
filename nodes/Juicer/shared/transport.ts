@@ -100,6 +100,8 @@ export function describeJuicerError(
 			'Only posts still waiting for their time can be rescheduled or retried.',
 		post_in_handoff:
 			'The post is being handed to the networks right now. Try again in a few seconds.',
+		supplier_error:
+			'The publishing service did not release every channel. The channels it released were sent; the ones listed keep their scheduled time.',
 	};
 
 	const description = [

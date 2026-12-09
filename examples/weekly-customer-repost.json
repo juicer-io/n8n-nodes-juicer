@@ -1,0 +1,513 @@
+{
+  "name": "Repost your best customer post every week with Juicer, OpenAI and Slack approval",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Repost your best customer post every week, with approval in Slack\nFor social media managers who run a Juicer feed of customer posts (UGC, reviews, tagged posts) and want one strong post re-shared on their own channels every week without doing it by hand.\n\n### How it works\n1. Every Monday the Juicer node reads the last 7 days of public posts from your feed.\n2. A Code step picks the post with the most engagement (likes, comments and shares) that has a picture and was not reposted before. Video posts are skipped.\n3. OpenAI writes a short caption that thanks and credits the creator.\n4. Juicer Publishing saves it as a **draft** on your channels, with the picture and a link to the original post as the first comment.\n5. Slack asks you to approve. **Approve** schedules it for tomorrow at your chosen hour (in the workflow's time zone). **Decline** deletes the draft.\n6. A second trigger watches every post you publish through Juicer and alerts Slack if one fails, with the network and the reason.\n\n### Set up\n1. Add your Juicer API key (juicer.io > API), an OpenAI key and a Slack connection.\n2. Connect your social channels once on the Publishing page in Juicer, or with Juicer Publishing > Channel > Get Connect Link.\n3. Fill in **Your settings**: the feed ID, the channel IDs to post to (comma separated, from Juicer Publishing > Channel > Get Many), the Slack channel and the posting hour.\n4. Activate the workflow so the failure trigger registers its webhook.\n\n### Good to know\nOnly repost content you have permission to share. The approval step is where you check that. Change the caption prompt to match your brand voice.",
+        "height": 1020,
+        "width": 520
+      },
+      "id": "297aea35-5146-5207-9221-f9e963dde66a",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Pick the post\nRead the week's posts from your feed and keep the best one with a picture.",
+        "height": 420,
+        "width": 900,
+        "color": 7
+      },
+      "id": "a52163bd-fa65-5a6b-940d-209facd70349",
+      "name": "Pick a post",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Write and draft\nAI writes the caption, Juicer saves it as a draft on your channels.",
+        "height": 420,
+        "width": 640,
+        "color": 7
+      },
+      "id": "9b9f3769-f24a-5e18-8367-0969b7a651db",
+      "name": "Draft it",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Approve in Slack\nApprove schedules the draft for tomorrow. Decline deletes it.",
+        "height": 560,
+        "width": 900,
+        "color": 7
+      },
+      "id": "7505fb82-fb45-5f17-9372-9933b6b5a33c",
+      "name": "Approve",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2060,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Failure alerts\nAny post published through Juicer that fails is reported in Slack.",
+        "height": 300,
+        "width": 900,
+        "color": 7
+      },
+      "id": "7aa1a6fd-ec40-5c33-85ac-160074f18085",
+      "name": "Failures",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "cbe195b7-2a65-57db-86c0-852d440c0023",
+      "name": "Every Monday",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        540,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "feed_id",
+              "name": "feed_id",
+              "value": "REPLACE_WITH_FEED_ID",
+              "type": "string"
+            },
+            {
+              "id": "channel_ids",
+              "name": "channel_ids",
+              "value": "REPLACE_WITH_CHANNEL_IDS",
+              "type": "string"
+            },
+            {
+              "id": "slack_channel",
+              "name": "slack_channel",
+              "value": "#REPLACE_WITH_CHANNEL",
+              "type": "string"
+            },
+            {
+              "id": "post_hour",
+              "name": "post_hour",
+              "value": 10,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "4b3ae7b3-75b1-5279-a042-ccfe29ec4f2e",
+      "name": "Your settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        760,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "getAll",
+        "feedId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.feed_id }}"
+        },
+        "returnAll": true,
+        "filters": {
+          "startingAt": "={{ $now.minus({ days: 7 }).toISO() }}",
+          "status": "public"
+        }
+      },
+      "id": "563391b3-f6c9-5c17-aa25-2fd901e34837",
+      "name": "Get this week's feed posts",
+      "type": "n8n-nodes-juicer.juicer",
+      "typeVersion": 1,
+      "position": [
+        980,
+        60
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keep posts with a picture that were not reposted before, then take the one\n// with the most engagement. Reposted ids are remembered between runs\n// (workflow static data is saved in active, scheduled runs).\nconst memory = $getWorkflowStaticData('global');\nmemory.reposted = memory.reposted || [];\n\nconst picture = (post) =>\n  (post.media || []).find((m) => m.type === 'image')?.url ||\n  (post.media || []).find((m) => m.type === 'link')?.preview_image_url;\n\n// Feed text can carry HTML links (hashtags, mentions): keep only the words.\nconst plain = (html) =>\n  (html || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim();\n\nconst score = (post) =>\n  (post.like_count || 0) + 2 * (post.comment_count || 0) + 3 * (post.share_count || 0);\n\nconst candidates = $input.all()\n  .map((item) => item.json)\n  .filter((post) => picture(post) && !memory.reposted.includes(post.id))\n  .sort((a, b) => score(b) - score(a));\n\nif (candidates.length === 0) return [];\n\nconst best = candidates[0];\nmemory.reposted = [...memory.reposted, best.id].slice(-500);\n\nreturn [{\n  json: {\n    feed_post_id: best.id,\n    platform: best.platform,\n    author: best.poster?.display_name || best.poster?.name || 'a customer',\n    author_handle: best.poster?.name || '',\n    original_url: best.url,\n    message: plain(best.message),\n    image_url: picture(best),\n    likes: best.like_count || 0,\n    comments: best.comment_count || 0,\n  },\n}];"
+      },
+      "id": "ee8c3401-7238-5ab9-b961-f3a7858edead",
+      "name": "Pick the best customer post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You write social media captions for our brand. A customer posted the content below about us. Write a caption for our own channels that reshares it: thank the creator by name, say in one sentence why the post is great, and end with a light call to action. Keep it under 400 characters, at most 2 emoji and 3 hashtags. Return only the caption.\n\nCreator: {{ $json.author }} ({{ $json.platform }})\nTheir post: {{ $json.message }}"
+      },
+      "id": "e1ef8062-193d-52b7-a95e-166e4fd99308",
+      "name": "Write the caption",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1460,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "a9ab7748-52df-5e6f-bd44-641baa09f922",
+      "name": "OpenAI model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1460,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "channelIds": "={{ $('Your settings').first().json.channel_ids }}",
+        "text": "={{ $json.text.trim() }}",
+        "additionalFields": {
+          "mediaUi": {
+            "media": [
+              {
+                "url": "={{ $('Pick the best customer post').first().json.image_url }}",
+                "kind": "image"
+              }
+            ]
+          },
+          "firstComment": "=Original post by {{ $('Pick the best customer post').first().json.author }}: {{ $('Pick the best customer post').first().json.original_url }}",
+          "saveAsDraft": true
+        }
+      },
+      "id": "9e46b453-f659-596c-afc2-d95ead5afea2",
+      "name": "Save as draft in Juicer",
+      "type": "n8n-nodes-juicer.juicerPublishing",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Your settings').first().json.slack_channel }}"
+        },
+        "message": "=*Repost of the week* ready for review. It goes out tomorrow at {{ $('Your settings').first().json.post_hour }}:00 if you approve.\n\n*Caption*\n{{ $json.text }}\n\n*Picture:* {{ $('Pick the best customer post').first().json.image_url }}\n*Original post* by {{ $('Pick the best customer post').first().json.author }} on {{ $('Pick the best customer post').first().json.platform }} ({{ $('Pick the best customer post').first().json.likes }} likes, {{ $('Pick the best customer post').first().json.comments }} comments): {{ $('Pick the best customer post').first().json.original_url }}\n\nDraft {{ $json.id }} is saved in Juicer, so you can also edit it there before approving.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Schedule it",
+            "disapproveLabel": "Skip this week"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 1,
+              "resumeUnit": "days"
+            }
+          }
+        }
+      },
+      "id": "dc47285a-2d49-5326-bdad-4167f0cf05d0",
+      "name": "Ask for approval in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2120,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "approved",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d92e2b82-07e4-532d-9ab5-436a3230c39f",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2380,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "update",
+        "postId": "={{ $('Save as draft in Juicer').first().json.id }}",
+        "updateFields": {
+          "status": "scheduled",
+          "scheduledAt": "={{ $now.plus({ days: 1 }).set({ hour: $('Your settings').first().json.post_hour, minute: 0, second: 0, millisecond: 0 }).toISO() }}"
+        }
+      },
+      "id": "5e366430-b975-53f4-8e06-2155c290767f",
+      "name": "Schedule for tomorrow",
+      "type": "n8n-nodes-juicer.juicerPublishing",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "delete",
+        "postId": "={{ $('Save as draft in Juicer').first().json.id }}"
+      },
+      "id": "5a6cf32e-bc2f-55d8-94d9-9ed6b0f5a669",
+      "name": "Delete the draft",
+      "type": "n8n-nodes-juicer.juicerPublishing",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "events": [
+          "publishing.post.failed"
+        ]
+      },
+      "id": "6c21a332-b877-5dd8-a7e2-55298cf662b1",
+      "name": "When a post fails",
+      "type": "n8n-nodes-juicer.juicerPublishingTrigger",
+      "typeVersion": 1,
+      "position": [
+        540,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#REPLACE_WITH_CHANNEL"
+        },
+        "text": "=:warning: A post did not go out.\n\n{{ ($json.targets || []).filter(t => t.status === 'failed').map(t => `*${t.network}*: ${t.error?.message || t.error?.code || 'no reason given'}`).join('\\n') }}\n\n> {{ ($json.text || '').slice(0, 200) }}\n\nPost {{ $json.id }}. Fix the cause, then use Juicer Publishing > Post > Retry.",
+        "otherOptions": {}
+      },
+      "id": "225627f7-6f81-50bb-9eda-0117173684c9",
+      "name": "Alert Slack about the failure",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        800,
+        580
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday": {
+      "main": [
+        [
+          {
+            "node": "Your settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Your settings": {
+      "main": [
+        [
+          {
+            "node": "Get this week's feed posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get this week's feed posts": {
+      "main": [
+        [
+          {
+            "node": "Pick the best customer post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick the best customer post": {
+      "main": [
+        [
+          {
+            "node": "Write the caption",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write the caption",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the caption": {
+      "main": [
+        [
+          {
+            "node": "Save as draft in Juicer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save as draft in Juicer": {
+      "main": [
+        [
+          {
+            "node": "Ask for approval in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for approval in Slack": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Schedule for tomorrow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete the draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When a post fails": {
+      "main": [
+        [
+          {
+            "node": "Alert Slack about the failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
