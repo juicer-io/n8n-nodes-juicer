@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## AI brand mention triage\nFor social media and support teams who collect brand mentions in Juicer and want each one handled: complaints answered fast, praise shown on the website wall, spam kept off it.\n\n### How it works\n1. Juicer calls this workflow when your feed finds new posts. A first sync can bring 100+ posts, so only the newest few are processed per delivery (default 5).\n2. An OpenAI model reads each post and returns its type, urgency, a one-line summary and a suggested reply.\n3. Complaints and questions go to your support chat in Telegram with the suggested reply.\n4. Praise is approved in Juicer so it shows on your social wall. Marketing gets a note.\n5. Spam is rejected in Juicer so it never shows.\n6. Every decision is logged to Google Sheets.\n\n### Setup\nAbout 15 minutes.\n\n1. In Juicer, create a feed with keyword sources for your brand and turn on the moderation queue, so new posts wait for approval.\n2. Add your Juicer API key (Developer page in Juicer) to the three Juicer nodes.\n3. Connect OpenAI, Telegram and Google Sheets.\n4. Fill in **Your settings**: two Telegram chat IDs, the cap and your log sheet URL.\n5. Activate the workflow. The trigger registers its own webhook, so n8n needs an HTTPS URL (n8n Cloud works).\n\n### Requirements\n- A Juicer account with an API key\n- OpenAI, Telegram and Google Sheets accounts\n\n### Customization tips\n- Change the categories or the reply tone in **Classify the mention**.\n- Swap Telegram for Slack or email.\n\nThis template uses the verified Juicer community node (n8n-nodes-juicer). On self-hosted n8n, install it first under Settings > Community nodes.",
-        "height": 1040,
+        "content": "## AI brand mention triage\nFor social media and support teams who collect brand mentions in Juicer and want each one handled: complaints answered fast, praise shown on the website wall, spam kept off it.\n\n### How it works\n1. Juicer calls this workflow when your feed finds new posts. A first sync can bring 100+ posts, so only the newest few are processed per delivery (default 5).\n2. An OpenAI model reads each post and returns its type, urgency, a one-line summary and a suggested reply.\n3. Complaints and questions go to your support chat in Telegram with the suggested reply.\n4. Praise is approved in Juicer so it shows on your social wall. Marketing gets a note.\n5. Spam is rejected in Juicer so it never shows.\n6. Every decision is logged to Google Sheets.\n\n### Setup\nAbout 15 minutes.\n\n1. In Juicer, create a feed with keyword sources for your brand and turn on the moderation queue, so new posts wait for approval.\n2. Put that feed's ID in **Feed IDs** on **New posts in Juicer**. The workflow approves and rejects posts, so keep it away from your other walls.\n3. Add your Juicer API key (Developer page in Juicer) to the three Juicer nodes.\n4. Connect OpenAI, Telegram and Google Sheets.\n5. Fill in **Your settings**: two Telegram chat IDs, the cap and your log sheet URL.\n6. Activate the workflow. The trigger registers its own webhook, so n8n needs an HTTPS URL (n8n Cloud works).\n\n### Requirements\n- A Juicer account with an API key\n- OpenAI, Telegram and Google Sheets accounts\n\n### Customization tips\n- Change the categories or the reply tone in **Classify the mention**.\n- Swap Telegram for Slack or email.\n\nThis template uses the verified Juicer community node (n8n-nodes-juicer). On self-hosted n8n, install it first under Settings > Community nodes.",
+        "height": 1100,
         "width": 460,
         "color": 1
       },
@@ -19,8 +19,8 @@
     },
     {
       "parameters": {
-        "content": "## 1. Receive new posts\nJuicer sends one item per new post. Big batches are trimmed to the newest few.",
-        "height": 1040,
+        "content": "## 1. Receive new posts\nJuicer sends one item per new post in your brand feed. Big batches are trimmed to the newest few.",
+        "height": 1100,
         "width": 600,
         "color": 7
       },
@@ -36,7 +36,7 @@
     {
       "parameters": {
         "content": "## 2. Let AI read each post\nType, urgency, summary and a suggested reply.",
-        "height": 1040,
+        "height": 1100,
         "width": 480,
         "color": 7
       },
@@ -52,7 +52,7 @@
     {
       "parameters": {
         "content": "## 3. Act in Juicer and notify\nAlert support, approve praise for the wall, reject spam.",
-        "height": 1040,
+        "height": 1100,
         "width": 700,
         "color": 7
       },
@@ -68,7 +68,7 @@
     {
       "parameters": {
         "content": "## 4. Log every decision\nOne row per post in Google Sheets.",
-        "height": 1040,
+        "height": 1100,
         "width": 460,
         "color": 7
       },
@@ -87,6 +87,7 @@
           "post.created"
         ],
         "options": {
+          "feedIds": "REPLACE_WITH_YOUR_FEED_ID",
           "splitPosts": true
         }
       },
