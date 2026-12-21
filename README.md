@@ -98,9 +98,9 @@ When the balance runs out the node shows the error with a link to top up.
 
 ## Example workflows
 
-The [`examples`](./examples) folder has three workflows to import:
+The [`examples`](./examples) folder has four workflows to import:
 
-- **Brand mention triage**: an AI model classifies each new post from a Juicer feed (complaint, question, praise, spam), alerts support in Telegram with a suggested reply, approves praise on your social wall, rejects spam and logs every decision to Google Sheets.
+- **Brand mention triage**: an AI model classifies each new post from a Juicer feed (complaint, question, praise, spam), alerts support with a suggested reply, approves praise on your social wall, rejects spam and logs every decision to Google Sheets. Comes in two versions: Telegram (`brand-mention-triage.json`) and Slack (`brand-mention-triage-slack.json`).
 - **Daily social digest**: searches Reddit and TikTok for your keyword every morning, summarizes it with an AI model, compares volume and negative share with the previous run and posts it to Slack with a heads-up when either jumps.
 - **Weekly competitor tracker**: appends follower and post counts for a list of competitor accounts (exact handle matches only) to Google Sheets every Monday, then ranks follower growth since last week in Slack.
 
